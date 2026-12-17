@@ -85,9 +85,9 @@
 
   /* ---------- billing parties ---------- */
   .stop-body{display:grid;grid-template-columns:1fr 1fr;}
-  .stop-body>div{padding:7px 11px;}
+  .stop-body>div{padding:7px 11px;display:flex;flex-direction:column;}
   .stop-body .left{border-right:1px solid var(--line-soft);}
-  .addr-box{background:var(--field);border:1px solid var(--field-line);border-radius:5px;padding:6px 8px;}
+  .addr-box{background:var(--field);border:1px solid var(--field-line);border-radius:5px;padding:6px 8px;flex:1;}
   .addr-name{font-size:13px;font-weight:700;color:var(--navy) !important;min-height:16px;}
   .addr-sep{font-size:11px;font-weight:700;letter-spacing:.3em;color:#9aa3ae;padding:2px 0;user-select:none;}
   .addr-lines{font-size:11px;font-weight:500;color:var(--navy) !important;min-height:36px;white-space:pre-wrap;}
@@ -108,6 +108,10 @@
   .totals .amt .fld{font-size:14px;font-weight:700;}
 
   /* ---------- payment instructions ---------- */
+  .tb-tabs{display:inline-flex;gap:4px;margin-left:12px;background:rgba(255,255,255,0.08);padding:3px;border-radius:6px;}
+  .tb-tab{background:transparent;border:none;color:rgba(255,255,255,0.72);font-size:12px;font-weight:600;padding:5px 11px;border-radius:4px;cursor:pointer;transition:background .15s,color .15s;}
+  .tb-tab:hover{color:#fff;background:rgba(255,255,255,0.08);}
+  .tb-tab.active{background:#fff;color:var(--navy);}
   .pay-body{padding:7px 11px;text-align:center;}
   .instr{min-height:40px;background:var(--field);border:1px solid var(--field-line);border-radius:5px;padding:6px 8px;font-size:11px;font-weight:500;color:var(--navy);white-space:pre-wrap;text-align:center;}
   .remit{margin-top:6px;font-size:10px;font-weight:700;color:var(--navy);text-align:center;}
@@ -138,6 +142,10 @@
 
 <div class="toolbar">
   <span class="tb-title">BVB · Invoice</span>
+  <div class="tb-tabs" role="tablist" aria-label="Payment Method">
+    <button type="button" class="tb-tab active" id="tabBoa" onclick="setPaymentMethod('boa')">Bank of America</button>
+    <button type="button" class="tb-tab" id="tabTriumph" onclick="setPaymentMethod('triumph')">TriumphPay</button>
+  </div>
   <span class="spacer"></span>
   <button onclick="clearAll()">Clear</button>
   <button class="primary" onclick="printPdf()">Print / Save PDF</button>
@@ -181,7 +189,9 @@
 City, State ZIP
 MC #">160 NW GILMAN BLVD, STE 243
 ISSAQUAH, WA 98027
-MC 1164350</div>
+MC 1164350
+
+Email: accounting@bvbfreight.com</div>
         </div>
       </div>
       <div>
@@ -233,11 +243,11 @@ City, State ZIP"></div>
   <div class="section">
     <div class="sec-head"><span class="tick"></span><h2>PAYMENT INSTRUCTIONS</h2></div>
     <div class="pay-body">
-      <div class="fld instr" contenteditable="" data-ph="Bank name, account #, routing #, remit-to address, etc.">Please send payment to: Bank of America
+      <div id="payInstrFld" class="fld instr" contenteditable="" data-ph="Bank name, account #, routing #, remit-to address, etc.">Please send payment to: Bank of America
 Company Name: BVB EXPRESS LLC
 Account Number: 138128546677
 Routing Number: 125000024</div>
-      <div class="remit">REMITTANCE: <a href="mailto:accounting@bvbfreight.com">accounting@bvbfreight.com</a></div>
+      <div class="remit">REMITTANCE: <a id="remitLink" href="mailto:accounting@bvbfreight.com">accounting@bvbfreight.com</a></div>
     </div>
   </div>
 
@@ -248,6 +258,34 @@ Routing Number: 125000024</div>
 </div>
 
 <script>
+var PAYMENT_METHODS = {
+  boa: {
+    instr: "Please send payment to: Bank of America\nCompany Name: BVB EXPRESS LLC\nAccount Number: 138128546677\nRouting Number: 125000024",
+    email: "accounting@bvbfreight.com"
+  },
+  triumph: {
+    instr: "TRIUMPH\nPO BOX 610028\nDALLAS, TX 75261-0028",
+    email: "tpayaccounting@triumphpay.com"
+  }
+};
+
+function setPaymentMethod(key){
+  var data = PAYMENT_METHODS[key];
+  if(!data) return;
+  document.getElementById('tabBoa').classList.toggle('active', key === 'boa');
+  document.getElementById('tabTriumph').classList.toggle('active', key === 'triumph');
+  var instrEl = document.getElementById('payInstrFld');
+  if(instrEl){
+    instrEl.textContent = data.instr;
+    if(typeof syncPrintField === 'function') syncPrintField(instrEl);
+  }
+  var remitEl = document.getElementById('remitLink');
+  if(remitEl){
+    remitEl.href = 'mailto:' + data.email;
+    remitEl.textContent = data.email;
+  }
+}
+
 function clearAll(){
   if(!confirm('Clear all entered fields?')) return;
   document.querySelectorAll('.fld[contenteditable]').forEach(function(el){
